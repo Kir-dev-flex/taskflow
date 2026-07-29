@@ -67,9 +67,9 @@ function App() {
                 Help center
               </button>
               <div className='profile-card'>
-                <div className='avatar avatar--owner'>KD</div>
+                <div className='avatar avatar--owner'>AM</div>
                 <div>
-                  <strong>Kirill D.</strong>
+                  <strong>Alex Morgan</strong>
                   <span>Workspace owner</span>
                 </div>
                 <button className='icon-button icon-button--dark' type='button' aria-label='Profile options'>•••</button>
@@ -100,7 +100,7 @@ function App() {
               <div className='page-heading'>
                 <div>
                   <p className='eyebrow'>Workspace / My tasks</p>
-                  <h1>Good afternoon, Kirill</h1>
+                  <h1>Good afternoon, Alex</h1>
                   <p className='page-subtitle'>Here’s what’s happening with your projects today.</p>
                 </div>
                 <button className='primary-button heading-create' type='button' onClick={() => setIsCreateModalOpen(true)}>
