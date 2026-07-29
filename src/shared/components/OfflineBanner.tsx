@@ -6,10 +6,8 @@ export const OfflineBanner = () => {
     useEffect(() => {
         const onOnline = () => setIsOnline(true)
         const onOffline = () => setIsOnline(false)
-
         window.addEventListener('online', onOnline)
         window.addEventListener('offline', onOffline)
-
         return () => {
             window.removeEventListener('online', onOnline)
             window.removeEventListener('offline', onOffline)
@@ -19,22 +17,8 @@ export const OfflineBanner = () => {
     if (isOnline) return null
 
     return (
-        <div
-            style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                padding: '10px 12px',
-                backgroundColor: '#b42318',
-                color: '#fff',
-                zIndex: 1100,
-                textAlign: 'center',
-                fontWeight: 600,
-            }}
-        >
-            Нет соединения с интернетом. Данные могут быть неактуальны.
+        <div className='offline-banner' role='status'>
+            You’re offline. Some data may be out of date.
         </div>
     )
 }
-

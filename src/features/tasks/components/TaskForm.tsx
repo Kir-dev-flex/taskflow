@@ -1,66 +1,104 @@
-import { useState } from "react"
-import { useCreateTask } from "../hooks/useCreateTask"
-import { useUsers } from "../../users/hooks/useUsers"
-import { useTasksUiStore } from "../../../store/tasksUiStore"
-import { useToastStore } from "../../../shared/store/toastStore"
-
+import { useEffect, useState } from 'react'
+import { useUsers } from '../../users/hooks/useUsers'
+import { useToastStore } from '../../../shared/store/toastStore'
+import { useTasksUiStore } from '../../../store/tasksUiStore'
+import { useCreateTask } from '../hooks/useCreateTask'
 
 export const TaskForm = () => {
-    const [ value, setValue ] = useState('')  // НАверное rhf тут можно не подрубать, небольшая форма же
-    const [ userId, setUserId ] = useState(1)
+    const [title, setTitle] = useState('')
+    const [userId, setUserId] = useState(1)
     const { mutate, isPending } = useCreateTask()
     const { data: usersData, isLoading: isUsersLoading } = useUsers()
     const { isCreateModalOpen, setIsCreateModalOpen } = useTasksUiStore()
-    const pushToast = useToastStore((s) => s.push)
+    const pushToast = useToastStore((state) => state.push)
 
-    const createHandler = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!value.trim()) return
+    useEffect(() => {
+        if (!isCreateModalOpen) return
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsCreateModalOpen(false)
+        }
+        document.addEventListener('keydown', closeOnEscape)
+        return () => document.removeEventListener('keydown', closeOnEscape)
+    }, [isCreateModalOpen, setIsCreateModalOpen])
 
-        const variables = { // пушу новую таску, но из-за сервера она не покажется, однако все работает
-            todo: value,
+    const createHandler = (event: React.FormEvent) => {
+        event.preventDefault()
+        if (!title.trim()) return
+
+        const variables = {
+            todo: title.trim(),
             completed: false,
-            userId
+            userId,
         }
 
         mutate(variables, {
-            onError: (err) => {
+            onError: (error) => {
                 pushToast({
-                    title: 'Ошибка создания задачи',
-                    description: err.message,
-                    actionLabel: 'Повторить',
+                    title: 'Couldn’t create the task',
+                    description: error.message,
+                    actionLabel: 'Try again',
                     onAction: () => mutate(variables),
                 })
             },
         })
 
-        setValue('')
+        setTitle('')
         setIsCreateModalOpen(false)
     }
 
     if (!isCreateModalOpen) return null
 
     return (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ backgroundColor: '#fff', padding: 24, borderRadius: 8, minWidth: 320 }}>
-                <button type='button' onClick={() => setIsCreateModalOpen(false)}>Закрыть</button>
+        <div className='modal-backdrop' role='presentation' onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsCreateModalOpen(false)
+        }}>
+            <section className='modal' role='dialog' aria-modal='true' aria-labelledby='create-task-title'>
+                <header className='modal-header'>
+                    <div>
+                        <h2 id='create-task-title'>Create a new task</h2>
+                        <p>Add the essentials now — you can update details later.</p>
+                    </div>
+                    <button className='modal-close' type='button' onClick={() => setIsCreateModalOpen(false)} aria-label='Close'>×</button>
+                </header>
+
                 <form onSubmit={createHandler}>
-                    <input 
-                    type="text" 
-                    required 
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    />
-                    <select value={userId} onChange={(e) => setUserId(Number(e.target.value))} disabled={isUsersLoading}>
-                        {usersData?.users.map((user) => (
-                            <option key={user.id} value={user.id}>
-                                {user.firstName} {user.lastName}
-                            </option>
-                        ))}
-                    </select>
-                    <button type='submit' disabled={isPending}>Создать</button> 
+                    <div className='modal-body'>
+                        <div className='form-field'>
+                            <label htmlFor='task-title'>Task title</label>
+                            <textarea
+                                className='form-control'
+                                id='task-title'
+                                required
+                                autoFocus
+                                minLength={3}
+                                value={title}
+                                placeholder='What needs to be done?'
+                                onChange={(event) => setTitle(event.target.value)}
+                            />
+                        </div>
+                        <div className='form-field'>
+                            <label htmlFor='task-assignee'>Assignee</label>
+                            <select
+                                className='form-control'
+                                id='task-assignee'
+                                value={userId}
+                                onChange={(event) => setUserId(Number(event.target.value))}
+                                disabled={isUsersLoading}
+                            >
+                                {usersData?.users.map((user) => (
+                                    <option key={user.id} value={user.id}>{user.firstName} {user.lastName}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+                    <footer className='modal-footer'>
+                        <button className='secondary-button' type='button' onClick={() => setIsCreateModalOpen(false)}>Cancel</button>
+                        <button className='primary-button' type='submit' disabled={isPending || title.trim().length < 3}>
+                            {isPending ? 'Creating…' : 'Create task'}
+                        </button>
+                    </footer>
                 </form>
-            </div>
+            </section>
         </div>
     )
 }
